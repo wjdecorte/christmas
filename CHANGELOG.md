@@ -1,6 +1,13 @@
 # Changelog
 
-## 1.1.1 — Unreleased
+## 1.1.2 — Unreleased
+
+### Data
+- Import 11 Cobb EMC Holiday Lights 2026 locations from the supplied flyer with
+  original PDF provenance and street addresses. Display schedules and admission
+  remain unknown; voting dates are not used as display dates.
+
+## 1.1.1 — 2026-11-24
 
 ### Fixed
 - Default browsing hides ended events and puts today's events and ongoing ranges
