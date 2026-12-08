@@ -10,6 +10,8 @@ FROM ghcr.io/astral-sh/uv:0.10.4 AS uv
 FROM python:3.12-slim-bookworm AS runtime
 COPY --from=uv /uv /uvx /bin/
 WORKDIR /app
+ARG APP_REVISION=unknown
+ENV APP_REVISION=$APP_REVISION
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 \
     PATH="/app/.venv/bin:$PATH" PYTHONPATH=/app/backend DATABASE_PATH=/data/events.sqlite3
 COPY pyproject.toml uv.lock ./
