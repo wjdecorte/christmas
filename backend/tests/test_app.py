@@ -41,7 +41,7 @@ def sample(id="sample", **kwargs):
 
 
 def test_public_seed_and_health(client):
-    assert client.get("/api/health").json() == {"status": "ok"}
+    assert client.get("/api/health").json()["status"] == "ok"
     events = client.get("/api/events").json()
     assert len(events) == 43
     assert any(not e["verified"] for e in events)

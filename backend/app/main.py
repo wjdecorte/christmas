@@ -30,6 +30,10 @@ from .review_api import router as review_router
 from .discovery import start_worker
 
 
+def maintenance_enabled():
+    return os.environ.get("CHRISTMAS_MAINTENANCE", "false").lower() == "true"
+
+
 @asynccontextmanager
 async def lifespan(app):
     validate_config()
@@ -40,7 +44,7 @@ async def lifespan(app):
         db.execute("DELETE FROM sessions")
     worker = (
         start_worker()
-        if os.environ.get("DISCOVERY_ENABLED", "true").lower() == "true"
+        if not maintenance_enabled() and os.environ.get("DISCOVERY_ENABLED", "true").lower() == "true"
         else None
     )
     try:
@@ -55,7 +59,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="North Georgia Holiday Events",
-    version="1.1.1",
+    version="1.2.0",
     description="Public read-only event calendar. Administrator access: POST /api/auth/login with the configured password; retain its holiday_session cookie. Send the returned csrf value in X-CSRF-Token for administrative writes and logout. Data uses Eastern Time; unknown values are explicit. Imports are atomic upserts.",
     lifespan=lifespan,
     docs_url=None,
@@ -73,6 +77,8 @@ async def headers(request, call_next):
         check_request(request)
     except HTTPException as exc:
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+    if maintenance_enabled() and request.url.path != "/api/health":
+        return JSONResponse({"detail": "Maintenance in progress"}, status_code=503, headers={"Retry-After": "60", "Cache-Control": "no-store"})
     # Read bounded bodies before the JSON parser, including chunked requests.
     if request.method in ("POST", "PUT", "PATCH"):
         body = bytearray()
@@ -118,7 +124,7 @@ def integrity_error(request, exc):
 def health():
     with connect() as db:
         db.execute("SELECT 1 FROM events LIMIT 1")
-    return {"status": "ok"}
+    return {"status": "ok", "maintenance": maintenance_enabled(), "version": app.version, "commit": os.environ.get("APP_REVISION", "unknown")}
 
 
 class Login(BaseModel):
